@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OUTLAST 2026 — TERMINAL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050505;
+  --text: #C9923A; /* Gold */
+  --green: #1DFF4A;
+  --red: #CC2936;
+  --muted: #464340;
+  --panel-bg: rgba(201, 146, 58, 0.05);
+  --panel-border: rgba(201, 146, 58, 0.2);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* CRT Scanline Effect */
+body::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+  z-index: 2;
+  background-size: 100% 2px, 3px 100%;
+  pointer-events: none;
+}
+
+#terminal-container {
+  flex-grow: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+}
+
+#output {
+  flex-grow: 1;
+  margin-bottom: 20px;
+}
+
+.input-line {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.prompt {
+  color: var(--green);
+  margin-right: 10px;
+  font-weight: bold;
+}
+
+#cmd-input {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  outline: none;
+  flex-grow: 1;
+  caret-color: var(--green);
+}
+
+/* Stylized Blocks for Output */
+.block {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--text);
+  padding: 15px;
+  margin: 10px 0;
+  animation: fadeIn 0.3s ease-in-out;
+}
+.block-green { border-left-color: var(--green); }
+.block-red { border-left-color: var(--red); }
+
+.command-echo {
+  color: #fff;
+  margin: 5px 0 10px 0;
+  opacity: 0.7;
+}
+
+.title { font-weight: bold; color: #fff; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 2px; }
+.sub { font-size: 12px; color: var(--green); margin-bottom: 10px; }
+.desc { color: #ccc; margin-bottom: 5px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+td { padding: 5px 0; color: #ccc; }
+td:first-child { color: var(--green); width: 80px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--panel-border); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.blink { animation: blinker 1s linear infinite; }
+@keyframes blinker { 50% { opacity: 0; } }
+</style>
+</head>
+<body onclick="document.getElementById('cmd-input').focus()">
+
+<div id="terminal-container">
+  <div id="output"></div>
+  <div class="input-line">
+    <span class="prompt">guest@outlast2026:~$</span>
+    <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" autofocus>
+  </div>
+</div>
+
+<script>
+const outputStr = {
+  help: `
+    <div class="block">
+      <div class="title">AVAILABLE PROTOCOLS</div>
+      <table>
+        <tr><td>/about</td><td>Load system specifications & details</td></tr>
+        <tr><td>/schedule</td><td>Display event timeline logs</td></tr>
+        <tr><td>/protocols</td><td>Access rules of engagement</td></tr>
+        <tr><td>/phases</td><td>View arena operational phases</td></tr>
+        <tr><td>/clear</td><td>Purge terminal buffer</td></tr>
+      </table>
+    </div>
+  `,
+  about: `
+    <div class="block block-red">
+      <div class="title">OUTLAST 2026 // CODECHEF</div>
+      <div class="sub">PROTOCOL_71 · COLLECTIVE_NEURAL_LAYER</div>
+      <div class="desc">Data stream active. Difficulty level: Fatal. Awaiting decision sequence.</div>
+      <div class="desc" style="margin-top: 10px;">The suits dictate your nature:<br>- ♣ CLUBS: Teamwork<br>- ♠ SPADES: Physical<br>- ♦ DIAMONDS: Intellect<br>- ♥ HEARTS: Betrayal</div>
+    </div>
+  `,
+  schedule: `
+    <div class="block block-green">
+      <div class="title">DEPLOYMENT SCHEDULE</div>
+      <div class="sub">22 APR 2026 · REALTIME SYNC MANDATORY</div>
+      <table>
+        <tr><td>18:30</td><td>Ruleset Briefing & Registration [SYNC]</td></tr>
+        <tr><td>18:45</td><td>Arena Deploy & Auction [ACTIVE]</td></tr>
+        <tr><td>20:15</td><td>Extraction Phase [PENDING]</td></tr>
+        <tr><td style="color:#CC2936">20:30</td><td style="color:#CC2936">Final Showdown — Hand Of Fate [CRITICAL]</td></tr>
+      </table>
+    </div>
+  `,
+  protocols: `
+    <div class="block">
+      <div class="title">STRIKE PROTOCOLS</div>
+      <div class="desc"><b>01 / ENTRY</b><br>Secure the handshake. The gate only opens for safe players.</div><br>
+      <div class="desc"><b>02 / THE PITCH</b><br>A whisper in the static. Decoding rules.</div><br>
+      <div class="desc"><b>03 / THE SORTING</b><br>Your suit is your absolute boundary.</div><br>
+      <div class="desc"><b>04 / THE QUIZ</b><br>A wrong byte is fatal.</div>
+    </div>
+  `,
+  phases: `
+    <div class="block block-green">
+      <div class="title">OPERATIONAL PHASES</div>
+      
+      <div class="sub">PHASE_01: Formation Arena</div>
+      <div class="desc">Participants are grouped through a strategic tech auction. Fun and interactive rounds test creativity and basic tech knowledge.</div>
+      <br>
+      <div class="sub">PHASE_02: Battle of Domains</div>
+      <div class="desc">Teams compete in specialized tech-based categories. They face domain-specific challenges to prove their skills. Top teams emerge to win exciting rewards.</div>
+    </div>
+  `
+};
+
+const bootSequence = [
+  "INITIALIZING NEURAL_LAYER...",
+  "ESTABLISHING SECURE HANDSHAKE...",
+  "PROTOCOL_71: MATCHED.",
+  "DECODING OUTLAST 2026 DIRECTIVES...",
+  "SYSTEM ONLINE. TYPE <span style='color:#1DFF4A'>/help</span> FOR AVAILABLE COMMANDS."
+];
+
+const outputEl = document.getElementById('output');
+const inputEl = document.getElementById('cmd-input');
+const container = document.getElementById('terminal-container');
+
+function printLine(html) {
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  outputEl.appendChild(div);
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  container.scrollTop = container.scrollHeight;
+}
+
+// Boot Sequence
+let bootTimer = 0;
+bootSequence.forEach((line, index) => {
+  setTimeout(() => {
+    printLine(line);
+  }, bootTimer);
+  bootTimer += 400;
+});
+
+// Input handling
+inputEl.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const val = this.value.trim().toLowerCase();
+    this.value = '';
+    
+    if (!val) return;
+    
+    printLine('<div class="command-echo"><span class="prompt">guest@outlast2026:~$</span>' + val + '</div>');
+    
+    if (val === '/clear') {
+      outputEl.innerHTML = '';
+      return;
+    }
+    
+    const cmd = val.replace('/', '');
+    if (outputStr[cmd]) {
+      printLine(outputStr[cmd]);
+    } else {
+      printLine('<div style="color:#CC2936">Command not recognized. Type /help to see available protocols.</div>');
+    }
+  }
+});
+</script>
+</body>
+</html>
